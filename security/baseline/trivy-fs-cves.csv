@@ -1,0 +1,86 @@
+cve,severidad,paquete,version,version_corregida,servicios_afectados,titulo
+CVE-2026-41293,CRITICAL,org.apache.tomcat.embed:tomcat-embed-core,11.0.21,"9.0.118, 10.1.55, 11.0.22",12,tomcat-coyote: Apache Tomcat: HTTP/2 request headers not validated
+CVE-2026-43512,CRITICAL,org.apache.tomcat.embed:tomcat-embed-core,11.0.21,"9.0.118, 10.1.55, 11.0.22",12,tomcat-coyote: Apache Tomcat: Authentication bypass via digest authentication
+CVE-2026-43515,CRITICAL,org.apache.tomcat.embed:tomcat-embed-core,11.0.21,"9.0.118, 10.1.55, 11.0.22",12,tomcat-coyote: tomcat: Improper Authorization allows security bypass
+CVE-2026-55276,CRITICAL,org.apache.tomcat.embed:tomcat-embed-core,11.0.21,"11.0.23, 10.1.56, 9.0.119",12,tomcat: Apache Tomcat: Misleading security logs due to incorrect control flow
+CVE-2026-65182,CRITICAL,org.apache.tomcat.embed:tomcat-embed-core,11.0.21,"11.0.25, 10.1.58, 9.0.121",12,tomcat: Apache Tomcat: Security constraint bypass due to improper access control
+CVE-2026-65637,CRITICAL,org.apache.tomcat.embed:tomcat-embed-core,11.0.21,"11.0.25, 10.1.59, 9.0.121",12,tomcat: Apache Tomcat: Improper Input Validation allows HTTP/2 no-authority bypass of strict SNI validation
+CVE-2026-65905,CRITICAL,org.apache.tomcat.embed:tomcat-embed-core,11.0.21,"11.0.25, 10.1.58, 9.0.121",12,tomcat: Apache Tomcat: Authentication bypass via limited replay attack in DIGEST authenticator
+CVE-2026-68525,CRITICAL,org.apache.tomcat.embed:tomcat-embed-core,11.0.21,"11.0.25, 10.1.58, 9.0.121",12,tomcat: Apache Tomcat: Unauthorized resource access via FORM authentication bypass
+CVE-2025-14813,CRITICAL,org.bouncycastle:bcprov-jdk18on,1.81,"1.80.2, 1.81.1, 1.84",12,bouncycastle: BC-JAVA: GOSTCTR implementation unable to process more than 255 blocks correctly
+CVE-2026-8763,CRITICAL,org.bouncycastle:bcprov-jdk18on,1.81,1.85,12,org.bouncycastle/bcprov-jdk15on: org.bouncycastle/bcpkix-jdk15on: Bouncy Castle for Java: Name Constraints bypass via tr
+CVE-2026-84939,CRITICAL,org.freemarker:freemarker,2.3.34,2.3.35,1,org.apache.freemarker/freemarker: Apache FreeMarker: Path traversal via malformed locale identifier
+CVE-2026-47884,CRITICAL,org.springframework:spring-webmvc,7.0.7,7.0.9,12,org.springframework/spring-webmvc: Spring Framework: Remote Code Execution via improper path limitation in XsltView
+CVE-2026-47890,CRITICAL,org.springframework:spring-webmvc,7.0.7,7.0.9,12,org.springframework/spring-webmvc: org.springframework/spring-webflux: Spring Framework: Stream corruption in Server-Sen
+CVE-2026-106451,HIGH,at.yawk.lz4:lz4-java,1.10.1,1.11.4,5,org.lz4/lz4-java: lz4-java: Arbitrary code execution via insecure temporary file handling
+CVE-2026-68494,HIGH,com.fasterxml.jackson.core:jackson-core,2.21.2,"2.18.8, 2.21.4",12,com.fasterxml.jackson.core/jackson-core: tools.jackson.core/jackson-core: jackson-core: Denial of Service via incomplete
+CVE-2026-89407,HIGH,com.fasterxml.jackson.core:jackson-core,2.21.2,"2.18.11, 2.21.7, 2.22.3",12,com.fasterxml.jackson/jackson-core: tools.jackson.core/jackson-core: Jackson-core: Denial of Service via regular express
+CVE-2026-89425,HIGH,com.fasterxml.jackson.core:jackson-core,2.21.2,"2.21.7, 2.22.3, 2.18.11",12,com.fasterxml.jackson.core/jackson-core: Jackson-core: Denial of Service via unbounded StringBuilder growth during malfo
+CVE-2026-54512,HIGH,com.fasterxml.jackson.core:jackson-databind,2.21.2,"2.18.8, 3.1.4, 2.21.4",12,jackson-databind: jackson-databind: Arbitrary code execution via PolymorphicTypeValidator bypass
+CVE-2026-54513,HIGH,com.fasterxml.jackson.core:jackson-databind,2.21.2,"2.18.8, 2.21.4, 3.1.4",12,jackson-databind: Jackson-databind: Security bypass allows arbitrary code execution
+CVE-2026-68497,HIGH,com.fasterxml.jackson.core:jackson-databind,2.21.2,"2.18.10, 2.21.6, 2.22.2",12,com.fasterxml.jackson.core/jackson-databind: tools.jackson.core/jackson-databind: jackson-databind: CPU Denial of Servic
+CVE-2026-91776,HIGH,com.fasterxml.jackson.core:jackson-databind,2.21.2,"2.18.11, 2.21.7, 2.22.3",12,jackson-databind: com.fasterxml.jackson/jackson-core: jackson-databind: Denial of Service via unbounded cache growth in 
+CVE-2026-91777,HIGH,com.fasterxml.jackson.core:jackson-databind,2.21.2,"2.21.7, 2.18.11, 2.22.3",12,com.fasterxml.jackson.core/jackson-databind: tools.jackson.core:jackson-databind: Jackson-databind: Denial of Service vi
+CVE-2026-102554,HIGH,com.google.guava:guava,33.0.0-jre,33.7.2-android,1,com.google.guava/guava: Google Guava: Denial of Service via unthrottled memory allocation during deserialization
+CVE-2025-48976,HIGH,commons-fileupload:commons-fileupload,1.5,1.6.0,5,apache-commons-fileupload: Apache Commons FileUpload DoS via part headers
+CVE-2026-40983,HIGH,io.micrometer:micrometer-core,1.16.5,"1.16.6, 1.15.12",1,micrometer: micrometer-core: Micrometer: Denial of Service via specially crafted gRPC requests
+CVE-2026-40984,HIGH,io.micrometer:micrometer-core,1.16.5,"1.16.6, 1.15.12",1,micrometer-core: micrometer-jetty11: micrometer-jetty12: Micrometer: Denial of Service via specially crafted HTTP reques
+CVE-2026-54399,HIGH,org.apache.httpcomponents.core5:httpcore5,5.3.6,"5.4.3, 5.5-beta2",12,org.apache.httpcomponents.core5/httpcore5: Apache HttpComponents Core: Denial of Service via excessive HTTP headers
+CVE-2026-54428,HIGH,org.apache.httpcomponents.core5:httpcore5-h2,5.3.6,"5.4.3, 5.5-beta2",12,org.apache.httpcomponents.core5/httpcore5-h2: Apache HttpComponents Core: Denial of Service via oversized HTTP/2 HPACK h
+CVE-2026-41284,HIGH,org.apache.tomcat.embed:tomcat-embed-core,11.0.21,"9.0.118, 10.1.55, 11.0.22",12,tomcat: Apache Tomcat: Denial of Service due to uncontrolled resource allocation
+CVE-2026-42498,HIGH,org.apache.tomcat.embed:tomcat-embed-core,11.0.21,"9.0.118, 10.1.55, 11.0.22",12,tomcat-coyote: Apache Tomcat: Information disclosure due to HTTP Authentication Header exposure during WebSocket authent
+CVE-2026-43513,HIGH,org.apache.tomcat.embed:tomcat-embed-core,11.0.21,"9.0.118, 10.1.55, 11.0.22",12,tomcat-catalina: Apache Tomcat: Improper Handling of Case Sensitivity in LockOutRealm
+CVE-2026-53404,HIGH,org.apache.tomcat.embed:tomcat-embed-core,11.0.21,"11.0.23, 10.1.56, 9.0.119",12,Apache Tomcat: Apache Tomcat: Incorrect control flow in rewrite valve allows unexpected rule processing
+CVE-2026-13506,HIGH,org.bouncycastle:bcprov-jdk18on,1.81,1.85,12,bouncycastle: Bouncy Castle for Java: Denial of Service via lazy ASN.1 sequence processing
+CVE-2026-5598,HIGH,org.bouncycastle:bcprov-jdk18on,1.81,"1.84, 1.80.2",12,bouncycastle: BC-JAVA: private key leakage via non-constant time comparisons
+CVE-2026-41695,HIGH,org.springframework.data:spring-data-commons,4.0.5,"4.0.6, 3.5.12",10,Spring Data Commons: Spring Data Commons: Denial of Service via crafted property path strings
+CVE-2026-41716,HIGH,org.springframework.data:spring-data-commons,4.0.5,"4.0.6, 3.5.12",10,Spring Data Commons: Spring Data Commons: Denial of Service due to cache exhaustion via attacker-supplied strings
+CVE-2026-41731,HIGH,org.springframework.kafka:spring-kafka,4.0.5,"4.0.6, 3.3.16",5,spring-kafka: Spring for Apache Kafka: Arbitrary code execution via insecure deserialization of crafted header values
+CVE-2026-41850,HIGH,org.springframework:spring-expression,7.0.7,"7.0.8, 6.2.19",12,spring-framework: Spring Framework: Denial of Service via specially crafted SpEL expressions
+CVE-2026-41842,HIGH,org.springframework:spring-webmvc,7.0.7,"7.0.8, 6.2.19",12,spring-framework: Spring Framework: Denial of Service when resolving static resources
+CVE-2026-41845,HIGH,org.springframework:spring-webmvc,7.0.7,"7.0.8, 6.2.19",12,org.springframework: Spring Framework: Cross-site scripting (XSS) via incorrect JavaScript escaping
+CVE-2026-108106,HIGH,org.xerial.snappy:snappy-java,1.1.10.7,1.1.10.9,5,org.xerial.snappy/snappy-java: snappy-java: Denial of Service via unbounded memory allocation during decompression
+CVE-2026-93451,HIGH,org.xerial.snappy:snappy-java,1.1.10.7,1.1.10.9,5,org.xerial/snappy-java: snappy-java: Buffer overflow via malformed compressed input
+CVE-2026-106450,MEDIUM,at.yawk.lz4:lz4-java,1.10.1,1.11.4,5,org.lz4/lz4-java: lz4-java: Denial of Service via excessive memory allocation from crafted compressed streams
+CVE-2026-106452,MEDIUM,at.yawk.lz4:lz4-java,1.10.1,1.11.2,5,org.lz4/lz4-java: lz4-java: Denial of Service via excessive memory allocation
+CVE-2026-106453,MEDIUM,at.yawk.lz4:lz4-java,1.10.1,1.11.2,5,org.lz4/lz4-java: lz4-java: Denial of Service via untrusted decompressed length header
+CVE-2026-59949,MEDIUM,at.yawk.lz4:lz4-java,1.10.1,1.11.1,5,lz4-java: lz4-java: Denial of Service via insufficient validation in XXHash JNI implementations
+CVE-2026-19032,MEDIUM,com.fasterxml.jackson.core:jackson-databind,2.21.2,"2.18.10, 2.21.6, 2.22.2",12,com.fasterxml.jackson.core/jackson-databind: tools.jackson.core/jackson-databind: Jackson-databind: Uncontrolled URI sch
+CVE-2026-54514,MEDIUM,com.fasterxml.jackson.core:jackson-databind,2.21.2,"2.18.8, 2.21.4",12,jackson-databind: jackson-databind: Information Disclosure via Eager DNS Resolution
+CVE-2026-54515,MEDIUM,com.fasterxml.jackson.core:jackson-databind,2.21.2,"3.1.4, 2.18.9, 2.21.5, 2.22.1",12,jackson-databind: jackson-databind: Ignored properties can be unexpectedly modified
+CVE-2026-54516,MEDIUM,com.fasterxml.jackson.core:jackson-databind,2.21.2,"2.21.4, 3.1.4",12,jackson-databind: jackson-databind: Security bypass due to improper handling of renamed properties
+CVE-2026-54517,MEDIUM,com.fasterxml.jackson.core:jackson-databind,2.21.2,"2.21.4, 3.1.4",12,jackson-databind: jackson-databind: Information disclosure via improper JsonView filter application
+CVE-2026-54518,MEDIUM,com.fasterxml.jackson.core:jackson-databind,2.21.2,2.21.4,12,jackson-databind: jackson-databind: Information disclosure and data manipulation via view-based access control bypass
+CVE-2026-59888,MEDIUM,com.fasterxml.jackson.core:jackson-databind,2.21.2,"2.18.8, 2.21.4",12,com.fasterxml.jackson.core/jackson-databind: tools.jackson.core/jackson-databind: jackson-databind: @JsonIgnore bypass i
+CVE-2026-59889,MEDIUM,com.fasterxml.jackson.core:jackson-databind,2.21.2,"2.21.5, 2.18.9, 2.22.1",12,com.fasterxml.jackson.core/jackson-databind: Jackson-databind: Privilege escalation via improper handling of @JsonUnwrap
+CVE-2026-77310,MEDIUM,com.fasterxml.jackson.core:jackson-databind,2.21.2,"2.18.9, 2.21.5, 2.22.1",12,com.fasterxml.jackson.core/jackson-databind: jackson-databind: Server-Side Request Forgery and internal host enumeration
+CVE-2026-83557,MEDIUM,com.fasterxml.jackson.core:jackson-databind,2.21.2,"2.18.10, 2.21.6, 2.22.2",12,com.fasterxml.jackson.core/jackson-databind: tools.jackson.core/jackson-databind: jackson-databind: Path traversal via i
+GHSA-mhm7-754m-9p8w,MEDIUM,com.fasterxml.jackson.core:jackson-databind,2.21.2,"2.18.9, 2.21.5",12,jackson-databind: `@JsonView` bypass for creator properties with `@JsonTypeInfo(include=As.EXTERNAL_PROPERTY)`
+CVE-2025-48924,MEDIUM,commons-lang:commons-lang,2.6,,12,commons-lang/commons-lang: org.apache.commons/commons-lang3: Uncontrolled Recursion vulnerability in Apache Commons Lang
+CVE-2026-64607,MEDIUM,org.apache.httpcomponents.client5:httpclient5,5.5.2,5.6.3,12,org.apache.httpcomponents.client5/httpclient5: Apache HttpComponents Client: Denial of Service due to connection leak
+CVE-2020-13956,MEDIUM,org.apache.httpcomponents:httpclient,4.5.3,"4.5.13, 5.0.3",12,apache-httpclient: incorrect handling of malformed authority component in request URIs
+CVE-2026-49844,MEDIUM,org.apache.logging.log4j:log4j-api,2.25.4,"2.25.5, 2.26.1",12,org.apache.logging.log4j/log4j-api: Apache Log4j API: Malformed JSON output due to improper encoding of floating-point v
+CVE-2026-55956,MEDIUM,org.apache.tomcat.embed:tomcat-embed-core,11.0.21,"11.0.23, 10.1.56, 9.0.119",12,tomcat: Apache Tomcat: Improper Authorization Allows Security Constraint Bypass
+CVE-2026-0636,MEDIUM,org.bouncycastle:bcprov-jdk18on,1.81,"1.80.2, 1.81.1, 1.84",12,bouncycastle: BC-JAVA: LDAP injection vulnerability in LDAPStoreHelper.java
+CVE-2026-41001,MEDIUM,org.springframework.boot:spring-boot-autoconfigure,4.0.6,"4.0.7, 3.5.15",12,spring-boot: Spring Boot: Local attacker can manipulate data directory due to predictable path
+CVE-2026-41711,MEDIUM,org.springframework.data:spring-data-commons,4.0.5,"4.0.6, 3.5.12",10,Spring Data Commons: Spring Data Commons: Denial of Service via parsing Sort parameters
+CVE-2026-41721,MEDIUM,org.springframework.data:spring-data-commons,4.0.5,"4.0.6, 3.5.12",10,Spring Data Commons: Spring Data Commons: Denial of Service via specially crafted HTTP request with @ProjectedPayload
+CVE-2026-41726,MEDIUM,org.springframework.kafka:spring-kafka,4.0.5,"4.0.6, 3.3.16",5,spring-kafka: Spring-kafka: Denial of Service due to unbounded heap growth via unique header values
+CVE-2026-41727,MEDIUM,org.springframework.kafka:spring-kafka,4.0.5,"4.0.6, 3.3.16",5,Spring for Apache Kafka: Improper Validation of Retry Topic Header Values Leads to Retry Sequence Manipulation
+CVE-2026-41706,MEDIUM,org.springframework.security:spring-security-web,7.0.5,"7.0.6, 6.5.11",1,Spring Security: Open Redirect via Unvalidated Post-Login Redirect URL Stored in CookieRequestCache
+CVE-2026-41851,MEDIUM,org.springframework:spring-expression,7.0.7,"7.0.8, 6.2.19",12,Spring Framework: Spring Framework: Denial of Service via unbounded cache growth in SpEL evaluation
+CVE-2026-41854,MEDIUM,org.springframework:spring-web,7.0.7,"7.0.8, 6.2.19",12,spring-framework: Spring Framework: Server-Side Request Forgery via incorrect host parsing
+CVE-2026-59281,MEDIUM,org.springframework:spring-web,7.0.7,7.0.9,12,org.springframework/spring-webmvc: org.springframework/spring-webflux: Spring Framework: Cross-site Scripting in MVC and
+CVE-2026-41841,MEDIUM,org.springframework:spring-webmvc,7.0.7,"7.0.8, 6.2.19",12,Spring Framework: Spring MVC and WebFlux applications: Information Disclosure via static resource resolution
+CVE-2026-41843,MEDIUM,org.springframework:spring-webmvc,7.0.7,"7.0.8, 6.2.19",12,spring-webflux: spring-webmvc: Spring Framework: Information Disclosure via Path Traversal
+CVE-2026-41844,MEDIUM,org.springframework:spring-webmvc,7.0.7,"7.0.8, 6.2.19",12,Spring Framework: Spring Framework: Open Redirect via crafted link
+CVE-2026-41846,MEDIUM,org.springframework:spring-webmvc,7.0.7,"7.0.8, 6.2.19",12,Spring Framework: Spring Framework: Cross-site scripting (XSS) via user-supplied values in JSP form tags
+CVE-2026-41853,MEDIUM,org.springframework:spring-webmvc,7.0.7,"7.0.8, 6.2.19",12,Spring Framework: Spring Framework: Request smuggling vulnerability in Spring MVC and WebFlux
+CVE-2026-116590,MEDIUM,org.xerial.snappy:snappy-java,1.1.10.7,1.1.10.9,5,org.xerial.snappy/snappy-java: snappy-java: Denial of Service via out-of-bounds memory access
+CVE-2026-106449,LOW,at.yawk.lz4:lz4-java,1.10.1,1.11.4,5,org.lz4/lz4-java: lz4-java: Denial of Service via stack exhaustion from empty blocks
+CVE-2026-10532,LOW,ch.qos.logback:logback-core,1.5.32,1.5.34,12,Deserialization of untrusted data vulnerability in QOS.CH Sarl logback ...
+CVE-2026-9828,LOW,ch.qos.logback:logback-core,1.5.32,1.5.33,12,Deserialization of untrusted data vulnerability in QOS.CH Sarl logback ...
+CVE-2025-46392,LOW,commons-configuration:commons-configuration,1.10,,12,apache-commons-configuration: Apache Commons Configuration: Uncontrolled Resource Consumption when loading untrusted con
+CVE-2026-43514,LOW,org.apache.tomcat.embed:tomcat-embed-core,11.0.21,"9.0.118, 10.1.55, 11.0.22",12,tomcat: Apache Tomcat: Information disclosure via AJP secret timing discrepancy
+CVE-2026-41848,LOW,org.springframework:spring-core,7.0.7,"7.0.8, 6.2.19",12,spring-framework: Spring Framework: Regular Expression Denial of Service in AntPathMatcher
+CVE-2026-41852,LOW,org.springframework:spring-expression,7.0.7,"7.0.8, 6.2.19",12,spring-framework: org.springframework/spring-expression: Spring Framework: SpEL vulnerability allows unintended applicat

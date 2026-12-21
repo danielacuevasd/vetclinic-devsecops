@@ -1,0 +1,44 @@
+# Reglas propias de gitleaks para este proyecto, además de las reglas por defecto.
+# Las reglas por defecto no detectan secretos de baja entropía ni claves en
+# hexadecimal dentro de archivos YAML de Spring (hallazgos 3 y 7 del diagnóstico).
+title = "vetclinic-devsecops"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "spring-jwt-secret"
+description = "Clave JWT escrita directamente en la configuración de Spring"
+regex = '''(?im)^\s*(?:jwt[._-]?)?secret\s*[:=]\s*["']?([A-Za-z0-9+/=_\-]{32,})["']?\s*$'''
+secretGroup = 1
+path = '''(?i)\.(ya?ml|properties)$'''
+keywords = ["secret"]
+
+[[rules]]
+id = "spring-datasource-password"
+description = "Contraseña de base de datos escrita directamente (no viene de una variable de entorno)"
+regex = '''(?im)^\s*password\s*[:=]\s*["']?([^\s"'$\{][^\s"']{3,})["']?\s*$'''
+secretGroup = 1
+path = '''(?i)\.(ya?ml|properties)$'''
+keywords = ["password"]
+
+[[rules]]
+id = "compose-env-password"
+description = "Contraseña escrita directamente en variables de entorno de docker-compose"
+regex = '''(?im)^\s*-?\s*(?:MYSQL_ROOT_PASSWORD|MYSQL_PASSWORD|[A-Z_]*DATASOURCE_PASSWORD|[A-Z_]*DB_PASSWORD)\s*[:=]\s*["']?([^\s"'$\{][^\s"']{3,})["']?\s*$'''
+secretGroup = 1
+path = '''(?i)(docker-)?compose[^/]*\.ya?ml$'''
+keywords = ["password"]
+
+[[rules]]
+id = "sql-bcrypt-seed"
+description = "Hash de contraseña (bcrypt) de un usuario semilla en una migración SQL"
+regex = '''(\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53})'''
+secretGroup = 1
+path = '''(?i)\.sql$'''
+keywords = ["$2a$", "$2b$", "$2y$"]
+
+# El workflow de CI usa credenciales desechables de un MySQL efímero.
+[[allowlists]]
+description = "Credenciales efímeras del CI"
+paths = ['''^\.github/workflows/''']

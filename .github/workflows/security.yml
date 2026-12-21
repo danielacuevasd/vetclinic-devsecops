@@ -1,0 +1,215 @@
+# Escaneos de seguridad: secretos (gitleaks), dependencias y configuración
+# (Trivy) y análisis estático del código (CodeQL). El escaneo de las imágenes
+# Docker está en ci.yml (job docker-build), para construir cada imagen una sola vez.
+#
+# MODO INFORME (Paso 2 · línea base): los escaneos reportan, pero no hacen
+# fallar el pipeline. Los resultados se publican en la pestaña Security →
+# Code scanning y como artefactos. En el Paso 6, tras las correcciones, se
+# activará el bloqueo (exit code != 0) para severidades HIGH y CRITICAL.
+name: Security
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * 1" # lunes 06:17 UTC: detecta CVE nuevos sin cambios en el código
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MVNW_REPOURL: https://maven-central.storage-download.googleapis.com/maven2
+  MAVEN_ARGS: -s ${{ github.workspace }}/.github/maven-settings.xml
+  GITLEAKS_VERSION: "8.30.1"
+  TRIVY_VERSION: "0.77.0"
+  # Espejo de respaldo por si ghcr.io limita las descargas de la base de datos.
+  TRIVY_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-db,public.ecr.aws/aquasecurity/trivy-db
+  TRIVY_JAVA_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-java-db,public.ecr.aws/aquasecurity/trivy-java-db
+
+jobs:
+  gitleaks:
+    name: Secretos · gitleaks (historial completo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout (historial completo)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Instalar gitleaks (verificando checksum)
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfLO "$base/$file"
+          curl -sSfLO "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " ${file}\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum -c -
+          tar xzf "$file" gitleaks
+          ./gitleaks version
+
+      - name: Escanear historial
+        run: |
+          mkdir -p reports
+          ./gitleaks git . --redact --exit-code 0 \
+            --report-format sarif --report-path reports/gitleaks.sarif
+          ./gitleaks git . --redact --exit-code 0 \
+            --report-format json --report-path reports/gitleaks.json
+
+      - name: Resumen
+        run: |
+          {
+            echo "### gitleaks: $(jq length reports/gitleaks.json) hallazgos (historial completo)"
+            echo "| Regla | Hallazgos | Archivos |"; echo "|---|---|---|"
+            jq -r 'group_by(.RuleID)[] | "| \(.[0].RuleID) | \(length) | \(map(.File) | unique | length) |"' reports/gitleaks.json
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar en Code scanning
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: reports/gitleaks.sarif
+          category: gitleaks
+
+      - name: Guardar reportes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-gitleaks
+          path: reports/
+          retention-days: 90
+
+  trivy-fs:
+    name: Dependencias y configuración · Trivy (repo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Java 21 (para resolver dependencias Maven)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: "*/pom.xml"
+
+      # Trivy necesita los pom padre y BOM (Spring Boot, Spring Cloud) para conocer
+      # las versiones reales. Se descargan con Maven desde el espejo y luego Trivy
+      # escanea sin conexión a Maven Central (--offline-scan).
+      - name: Descargar dependencias de los 12 servicios
+        run: |
+          for pom in */pom.xml; do
+            (cd "$(dirname "$pom")" && ./mvnw -B -ntp -q dependency:go-offline)
+          done
+
+      - name: Instalar Trivy (verificando checksum)
+        run: |
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          file="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfLO "$base/$file"
+          curl -sSfLO "$base/trivy_${TRIVY_VERSION}_checksums.txt"
+          grep " ${file}\$" "trivy_${TRIVY_VERSION}_checksums.txt" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar xzf "$file" -C "$HOME/.local/bin" trivy
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Escanear repositorio (vuln, misconfig, secret)
+        run: |
+          mkdir -p reports
+          trivy fs . --scanners vuln,misconfig,secret --offline-scan --exit-code 0 \
+            --format json --output reports/trivy-fs.json
+          trivy convert --format sarif --output reports/trivy-fs.sarif reports/trivy-fs.json
+          trivy convert --format table reports/trivy-fs.json | tee reports/trivy-fs.txt > /dev/null
+
+      - name: Resumen
+        run: |
+          r=reports/trivy-fs.json
+          {
+            echo "### Trivy (repo)"
+            echo "| Tipo | CRITICAL | HIGH | MEDIUM | LOW | Total |"; echo "|---|---|---|---|---|---|"
+            for kind in Vulnerabilities Misconfigurations Secrets; do
+              jq -r --arg k "$kind" '[.Results[]? | .[$k][]?] as $a
+                | [$a[] | select(.Severity=="CRITICAL")] | length as $c
+                | "| \($k) | \($c) | \([$a[]|select(.Severity=="HIGH")]|length) | \([$a[]|select(.Severity=="MEDIUM")]|length) | \([$a[]|select(.Severity=="LOW")]|length) | \($a|length) |"' "$r"
+            done
+            echo
+            echo "CVE únicos: $(jq '[.Results[]?.Vulnerabilities[]?.VulnerabilityID] | unique | length' "$r")"
+            echo
+            echo "| Paquete (CRITICAL/HIGH) | Versión | CVE únicos |"; echo "|---|---|---|"
+            jq -r '[.Results[]?.Vulnerabilities[]? | select(.Severity=="CRITICAL" or .Severity=="HIGH")]
+              | unique_by(.VulnerabilityID) | group_by(.PkgName + " " + .InstalledVersion)
+              | sort_by(-length)[] | "| \(.[0].PkgName) | \(.[0].InstalledVersion) | \(length) |"' "$r"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar en Code scanning
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: reports/trivy-fs.sarif
+          category: trivy-fs
+
+      - name: Guardar reportes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-trivy-fs
+          path: reports/
+          retention-days: 90
+
+  codeql:
+    name: SAST · CodeQL (Java)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # build-mode none: analiza el código fuente sin compilar, lo que permite
+      # cubrir los 12 proyectos Maven independientes en un solo job.
+      - name: Inicializar CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: java-kotlin
+          build-mode: none
+          queries: security-extended
+
+      - name: Analizar
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: codeql-java
+          output: reports
+
+      - name: Resumen
+        run: |
+          f=$(ls reports/*.sarif | head -1)
+          {
+            echo "### CodeQL: $(jq '[.runs[].results[]] | length' "$f") resultados"
+            echo "| Regla | Nivel | Severidad | Resultados |"; echo "|---|---|---|---|"
+            jq -r '.runs[] | ([.tool.extensions[]?.rules[]?, .tool.driver.rules[]?] | map({key: .id, value: (.properties["security-severity"] // "-")}) | from_entries) as $sev
+              | [.results[]] | group_by(.ruleId)[] | "| \(.[0].ruleId) | \(.[0].level // "-") | \($sev[.[0].ruleId] // "-") | \(length) |"' "$f"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar reportes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-codeql
+          path: reports/
+          retention-days: 90

@@ -1,0 +1,25 @@
+archivo,regla,severidad,titulo
+api-gateway/Dockerfile,DS-0002,HIGH,Image user should not be 'root'
+api-gateway/Dockerfile,DS-0026,LOW,No HEALTHCHECK defined
+eureka-server/Dockerfile,DS-0002,HIGH,Image user should not be 'root'
+eureka-server/Dockerfile,DS-0026,LOW,No HEALTHCHECK defined
+ms-auth/Dockerfile,DS-0002,HIGH,Image user should not be 'root'
+ms-auth/Dockerfile,DS-0026,LOW,No HEALTHCHECK defined
+ms-citas/Dockerfile,DS-0002,HIGH,Image user should not be 'root'
+ms-citas/Dockerfile,DS-0026,LOW,No HEALTHCHECK defined
+ms-consultas/Dockerfile,DS-0002,HIGH,Image user should not be 'root'
+ms-consultas/Dockerfile,DS-0026,LOW,No HEALTHCHECK defined
+ms-facturacion/Dockerfile,DS-0002,HIGH,Image user should not be 'root'
+ms-facturacion/Dockerfile,DS-0026,LOW,No HEALTHCHECK defined
+ms-inventario/Dockerfile,DS-0002,HIGH,Image user should not be 'root'
+ms-inventario/Dockerfile,DS-0026,LOW,No HEALTHCHECK defined
+ms-mascotas/Dockerfile,DS-0002,HIGH,Image user should not be 'root'
+ms-mascotas/Dockerfile,DS-0026,LOW,No HEALTHCHECK defined
+ms-notificaciones/Dockerfile,DS-0002,HIGH,Image user should not be 'root'
+ms-notificaciones/Dockerfile,DS-0026,LOW,No HEALTHCHECK defined
+ms-tratamientos/Dockerfile,DS-0002,HIGH,Image user should not be 'root'
+ms-tratamientos/Dockerfile,DS-0026,LOW,No HEALTHCHECK defined
+ms-usuarios/Dockerfile,DS-0002,HIGH,Image user should not be 'root'
+ms-usuarios/Dockerfile,DS-0026,LOW,No HEALTHCHECK defined
+ms-veterinarios/Dockerfile,DS-0002,HIGH,Image user should not be 'root'
+ms-veterinarios/Dockerfile,DS-0026,LOW,No HEALTHCHECK defined

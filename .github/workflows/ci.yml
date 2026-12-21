@@ -10,8 +10,17 @@ on:
   workflow_dispatch:
 
 # Mínimo privilegio: el GITHUB_TOKEN solo puede leer el repo.
+# Los jobs que publican resultados de seguridad piden su permiso por separado.
 permissions:
   contents: read
+
+env:
+  # Espejo oficial de Maven Central (Google) para evitar HTTP 429 por descargas en paralelo.
+  MVNW_REPOURL: https://maven-central.storage-download.googleapis.com/maven2
+  MAVEN_ARGS: -s ${{ github.workspace }}/.github/maven-settings.xml
+  TRIVY_VERSION: "0.77.0"
+  TRIVY_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-db,public.ecr.aws/aquasecurity/trivy-db
+  TRIVY_JAVA_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-java-db,public.ecr.aws/aquasecurity/trivy-java-db
 
 # Si llega un push nuevo a la misma rama, se cancela la ejecución anterior.
 concurrency:
@@ -117,13 +126,19 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Construye cada imagen una sola vez y la escanea con Trivy (SO base + librerías
+  # del jar). Modo informe: no bloquea hasta el Paso 6.
   docker-build:
-    name: Imagen Docker · ${{ matrix.service }}
+    name: Imagen Docker + Trivy · ${{ matrix.service }}
     needs: build-test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      security-events: write
     strategy:
       fail-fast: false
+      max-parallel: 6 # evita saturar Maven Central (HTTP 429)
       matrix:
         service:
           - eureka-server
@@ -144,8 +159,91 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # La caché de capas evita volver a descargar las dependencias si el pom.xml no cambió.
       - name: Construir imagen (sin publicar)
-        run: docker build -t "vetclinic/${{ matrix.service }}:${{ github.sha }}" "${{ matrix.service }}"
+        id: build1
+        continue-on-error: true
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.service }}
+          push: false
+          load: true
+          tags: vetclinic/${{ matrix.service }}:${{ github.sha }}
+          build-args: |
+            MVNW_REPOURL=${{ env.MVNW_REPOURL }}
+            MAVEN_MIRROR_URL=${{ env.MVNW_REPOURL }}/
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+      - name: Esperar antes de reintentar (posible HTTP 429)
+        if: steps.build1.outcome == 'failure'
+        run: sleep 90
+
+      - name: Construir imagen (reintento)
+        if: steps.build1.outcome == 'failure'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.service }}
+          push: false
+          load: true
+          tags: vetclinic/${{ matrix.service }}:${{ github.sha }}
+          build-args: |
+            MVNW_REPOURL=${{ env.MVNW_REPOURL }}
+            MAVEN_MIRROR_URL=${{ env.MVNW_REPOURL }}/
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+      - name: Instalar Trivy (verificando checksum)
+        run: |
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          file="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfLO "$base/$file"
+          curl -sSfLO "$base/trivy_${TRIVY_VERSION}_checksums.txt"
+          grep " ${file}\$" "trivy_${TRIVY_VERSION}_checksums.txt" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar xzf "$file" -C "$HOME/.local/bin" trivy
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Escanear imagen con Trivy
+        env:
+          IMAGE: vetclinic/${{ matrix.service }}:${{ github.sha }}
+          SERVICE: ${{ matrix.service }}
+        run: |
+          mkdir -p reports
+          trivy image "$IMAGE" --scanners vuln --exit-code 0 \
+            --format json --output "reports/trivy-image-${SERVICE}.json"
+          trivy convert --format sarif --output "reports/trivy-image-${SERVICE}.sarif" \
+            "reports/trivy-image-${SERVICE}.json"
+
+      - name: Resumen
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          r="reports/trivy-image-${SERVICE}.json"
+          {
+            echo "### Trivy imagen ${SERVICE}"
+            echo "| Origen | CRITICAL | HIGH | MEDIUM | LOW | Total |"; echo "|---|---|---|---|---|---|"
+            jq -r '.Results[]? | (.Vulnerabilities // []) as $a | select(($a|length) > 0)
+              | "| \(.Type) | \([$a[]|select(.Severity=="CRITICAL")]|length) | \([$a[]|select(.Severity=="HIGH")]|length) | \([$a[]|select(.Severity=="MEDIUM")]|length) | \([$a[]|select(.Severity=="LOW")]|length) | \($a|length) |"' "$r"
+            echo
+            echo "CVE únicos: $(jq '[.Results[]?.Vulnerabilities[]?.VulnerabilityID] | unique | length' "$r")"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar en Code scanning
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: reports/trivy-image-${{ matrix.service }}.sarif
+          category: trivy-image-${{ matrix.service }}
+
+      - name: Guardar reporte
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-trivy-image-${{ matrix.service }}
+          path: reports/
+          retention-days: 90
 
   # Un solo check para usarlo como "required" en la protección de la rama main.
   ci-ok:
