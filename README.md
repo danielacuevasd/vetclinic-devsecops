@@ -10,7 +10,7 @@ Evolución del proyecto [clinica-veterinaria](https://github.com/danielacuevasd/
 |---|---|---|
 | Diagnóstico | Revisión de seguridad del repo original (10 hallazgos) | ✅ |
 | Fase 1 · Paso 1 | Repo nuevo + CI de build y tests (hallazgos 8 y 10) | ✅ |
-| Fase 1 · Paso 2 | Escaneo de línea base: gitleaks, Trivy, CodeQL | ⏳ |
+| Fase 1 · Paso 2 | Escaneo de línea base: gitleaks, Trivy, CodeQL ([resultados](security/baseline/README.md)) | ✅ |
 | Fase 1 · Pasos 3–5 | Secretos fuera del repo, JWT en el Gateway, mínimo privilegio en MySQL y contenedores | ⏳ |
 | Fase 1 · Paso 6 | Re-escaneo y comparación antes/después | ⏳ |
 | Fase 2 | DAST con OWASP ZAP en el pipeline | ⏳ |
@@ -27,10 +27,25 @@ El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en
 2. **Imagen Docker** de cada servicio (solo se construye, no se publica), una vez que pasan los tests.
 3. **CI OK**: un único check que resume el resultado, para exigirlo en la protección de la rama `main`.
 
+## Escaneos de seguridad
+
+| Escaneo | Herramienta | Workflow |
+|---|---|---|
+| Secretos en todo el historial de git | gitleaks (con reglas propias en [`.gitleaks.toml`](.gitleaks.toml)) | `security.yml` |
+| Vulnerabilidades en dependencias, Dockerfiles y secretos | Trivy (repo) | `security.yml` |
+| Vulnerabilidades en las imágenes (SO + jar) | Trivy (imagen) | `ci.yml` |
+| Análisis estático del código Java | CodeQL (`security-extended`) | `security.yml` |
+
+Los resultados se publican en **Security → Code scanning** y en el *Summary* de cada ejecución. Por ahora están en **modo informe** (no bloquean); el bloqueo para HIGH/CRITICAL se activará en el Paso 6. Además, `security.yml` corre cada lunes para detectar CVE nuevos aunque el código no cambie.
+
+**Línea base (21-12-2026):** 63 secretos en el historial, 85 CVE únicos en dependencias (13 CRITICAL), 648 CVE del sistema operativo en las imágenes, 24 problemas en Dockerfiles y 19 alertas de CodeQL. Detalle en [`security/baseline/`](security/baseline/README.md).
+
 Medidas de seguridad del propio pipeline:
 - `GITHUB_TOKEN` con permiso de solo lectura (`contents: read`).
 - Actions fijadas por SHA de commit (no por etiqueta), actualizadas por Dependabot.
 - `persist-credentials: false` en el checkout.
+- Binarios de gitleaks y Trivy descargados con verificación de checksum.
+- Maven descarga desde el espejo oficial de Maven Central en Google ([`.github/maven-settings.xml`](.github/maven-settings.xml)) para evitar bloqueos por límite de solicitudes (HTTP 429).
 
 Para correr los tests de un servicio en local se necesita un MySQL accesible; por ejemplo:
 
