@@ -1,5 +1,7 @@
 # Etapa 1: Build - compila el proyecto con Maven
 FROM eclipse-temurin:21-jdk-alpine AS build
+# Permite al CI descargar Maven desde un espejo (por defecto, Maven Central).
+ARG MVNW_REPOURL
 WORKDIR /app
 COPY .mvn/ .mvn
 COPY mvnw pom.xml ./
