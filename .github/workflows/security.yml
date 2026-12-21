@@ -103,8 +103,12 @@ jobs:
       - name: Escanear repositorio (vuln, misconfig, secret)
         run: |
           mkdir -p reports
-          trivy fs . --scanners vuln,misconfig,secret --exit-code 0 \
-            --format json --output reports/trivy-fs.json
+          # Reintentos: Maven Central puede responder 429 si hay muchas descargas en paralelo.
+          n=0
+          until trivy fs . --scanners vuln,misconfig,secret --exit-code 0 \
+                  --format json --output reports/trivy-fs.json; do
+            n=$((n+1)); [ "$n" -ge 3 ] && exit 1; sleep $((n*45))
+          done
           trivy convert --format sarif --output reports/trivy-fs.sarif reports/trivy-fs.json
           trivy convert --format table reports/trivy-fs.json | tee reports/trivy-fs.txt > /dev/null
 
@@ -130,6 +134,7 @@ jobs:
       security-events: write
     strategy:
       fail-fast: false
+      max-parallel: 6 # evita saturar Maven Central (HTTP 429)
       matrix:
         service:
           - eureka-server
@@ -153,8 +158,12 @@ jobs:
       - name: Instalar Trivy (verificando checksum)
         run: *install-trivy
 
-      - name: Construir imagen
-        run: docker build -t "vetclinic/${{ matrix.service }}:scan" "${{ matrix.service }}"
+      - name: Construir imagen (con reintentos ante 429 de Maven Central)
+        run: |
+          n=0
+          until docker build -t "vetclinic/${{ matrix.service }}:scan" "${{ matrix.service }}"; do
+            n=$((n+1)); [ "$n" -ge 3 ] && exit 1; sleep $((n*45))
+          done
 
       - name: Escanear imagen (SO + librerías del jar)
         run: |

@@ -124,6 +124,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
+      max-parallel: 6 # evita saturar Maven Central (HTTP 429)
       matrix:
         service:
           - eureka-server
@@ -144,8 +145,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Construir imagen (sin publicar)
-        run: docker build -t "vetclinic/${{ matrix.service }}:${{ github.sha }}" "${{ matrix.service }}"
+      - name: Construir imagen (sin publicar, con reintentos ante 429 de Maven Central)
+        run: |
+          n=0
+          until docker build -t "vetclinic/${{ matrix.service }}:${{ github.sha }}" "${{ matrix.service }}"; do
+            n=$((n+1)); [ "$n" -ge 3 ] && exit 1; sleep $((n*45))
+          done
 
   # Un solo check para usarlo como "required" en la protección de la rama main.
   ci-ok:
