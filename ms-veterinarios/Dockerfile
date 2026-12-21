@@ -1,7 +1,10 @@
 # Etapa 1: Build - compila el proyecto con Maven
 FROM eclipse-temurin:21-jdk-alpine AS build
-# Permite al CI descargar Maven desde un espejo (por defecto, Maven Central).
+# Espejo opcional de Maven Central (lo usa el CI para evitar HTTP 429).
+# Sin estos argumentos se descarga directo desde Maven Central.
 ARG MVNW_REPOURL
+ARG MAVEN_MIRROR_URL
+RUN if [ -n "$MAVEN_MIRROR_URL" ]; then mkdir -p /root/.m2 && printf '<settings><mirrors><mirror><id>mirror</id><url>%s</url><mirrorOf>central</mirrorOf></mirror></mirrors></settings>' "$MAVEN_MIRROR_URL" > /root/.m2/settings.xml; fi
 WORKDIR /app
 COPY .mvn/ .mvn
 COPY mvnw pom.xml ./

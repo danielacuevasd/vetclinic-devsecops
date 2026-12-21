@@ -172,7 +172,9 @@ jobs:
           push: false
           load: true
           tags: vetclinic/${{ matrix.service }}:${{ github.sha }}
-          build-args: MVNW_REPOURL=${{ env.MVNW_REPOURL }}
+          build-args: |
+            MVNW_REPOURL=${{ env.MVNW_REPOURL }}
+            MAVEN_MIRROR_URL=${{ env.MVNW_REPOURL }}/
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
@@ -188,7 +190,9 @@ jobs:
           push: false
           load: true
           tags: vetclinic/${{ matrix.service }}:${{ github.sha }}
-          build-args: MVNW_REPOURL=${{ env.MVNW_REPOURL }}
+          build-args: |
+            MVNW_REPOURL=${{ env.MVNW_REPOURL }}
+            MAVEN_MIRROR_URL=${{ env.MVNW_REPOURL }}/
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
