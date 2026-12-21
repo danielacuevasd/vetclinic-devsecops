@@ -1,4 +1,50 @@
-# Sistema de Gestión - Clínica Veterinaria
+# VetClinic DevSecOps
+
+[![CI](https://github.com/danielacuevasd/vetclinic-devsecops/actions/workflows/ci.yml/badge.svg)](https://github.com/danielacuevasd/vetclinic-devsecops/actions/workflows/ci.yml)
+
+Evolución del proyecto [clinica-veterinaria](https://github.com/danielacuevasd/clinica-veterinaria) (ramo Desarrollo FullStack I) hacia un enfoque **DevSecOps**: se mantiene la misma aplicación de microservicios y se le integran prácticas de seguridad, automatización y despliegue en la nube (Azure). El historial de commits del proyecto original se conserva.
+
+## Plan de trabajo
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| Diagnóstico | Revisión de seguridad del repo original (10 hallazgos) | ✅ |
+| Fase 1 · Paso 1 | Repo nuevo + CI de build y tests (hallazgos 8 y 10) | ✅ |
+| Fase 1 · Paso 2 | Escaneo de línea base: gitleaks, Trivy, CodeQL | ⏳ |
+| Fase 1 · Pasos 3–5 | Secretos fuera del repo, JWT en el Gateway, mínimo privilegio en MySQL y contenedores | ⏳ |
+| Fase 1 · Paso 6 | Re-escaneo y comparación antes/después | ⏳ |
+| Fase 2 | DAST con OWASP ZAP en el pipeline | ⏳ |
+| Fase 3 | Infraestructura en Azure con Terraform (Container Apps, Key Vault, Managed Identity) | ⏳ |
+| Fase 4 | Hardening de la aplicación | ⏳ |
+
+## Integración continua
+
+El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en cada push y en cada pull request hacia `main`:
+
+1. **Build y tests** (`mvn verify`) de los 12 servicios en paralelo mediante una matriz. Se ejecutan los 126 tests que antes se omitían con `-DskipTests`.
+   - Los servicios con base de datos reciben un MySQL efímero con **su propia base y un usuario sin privilegios de root**, porque los tests `contextLoads` levantan el contexto completo de Spring y Flyway.
+   - Los reportes de Surefire y la cobertura de JaCoCo quedan como artefactos del workflow.
+2. **Imagen Docker** de cada servicio (solo se construye, no se publica), una vez que pasan los tests.
+3. **CI OK**: un único check que resume el resultado, para exigirlo en la protección de la rama `main`.
+
+Medidas de seguridad del propio pipeline:
+- `GITHUB_TOKEN` con permiso de solo lectura (`contents: read`).
+- Actions fijadas por SHA de commit (no por etiqueta), actualizadas por Dependabot.
+- `persist-credentials: false` en el checkout.
+
+Para correr los tests de un servicio en local se necesita un MySQL accesible; por ejemplo:
+
+```bash
+docker run -d --name mysql-test -e MYSQL_RANDOM_ROOT_PASSWORD=yes -e MYSQL_DATABASE=db_citas -e MYSQL_USER=test -e MYSQL_PASSWORD=test -p 3306:3306 mysql:8.0
+```
+
+```bash
+cd ms-citas && SPRING_DATASOURCE_URL="jdbc:mysql://127.0.0.1:3306/db_citas?allowPublicKeyRetrieval=true&useSSL=false" SPRING_DATASOURCE_USERNAME=test SPRING_DATASOURCE_PASSWORD=test EUREKA_CLIENT_ENABLED=false ./mvnw verify
+```
+
+---
+
+## Sistema de Gestión - Clínica Veterinaria (aplicación base)
 
 Proyecto Desarrollo FullStack I. Sistema de gestión veterinaria con arquitectura de microservicios.
 

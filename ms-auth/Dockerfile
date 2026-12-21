@@ -6,6 +6,8 @@ COPY mvnw pom.xml ./
 RUN chmod +x mvnw
 RUN ./mvnw dependency:go-offline -B
 COPY src ./src
+# Los tests se ejecutan en el CI (.github/workflows/ci.yml) antes de construir
+# la imagen; aquí se omiten porque los tests de contexto necesitan MySQL.
 RUN ./mvnw clean package -DskipTests
 
 # Etapa 2: Run - imagen liviana que solo ejecuta el jar

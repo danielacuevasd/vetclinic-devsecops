@@ -1,0 +1,159 @@
+# CI de build y tests para los 12 servicios.
+# Corrige los hallazgos 8 (builds con -DskipTests) y 10 (sin CI) del diagnóstico.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Mínimo privilegio: el GITHUB_TOKEN solo puede leer el repo.
+permissions:
+  contents: read
+
+# Si llega un push nuevo a la misma rama, se cancela la ejecución anterior.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build y tests · ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: eureka-server
+          - service: api-gateway
+          - service: ms-auth
+            db: db_auth
+          - service: ms-usuarios
+            db: db_usuarios
+          - service: ms-mascotas
+            db: db_mascotas
+          - service: ms-veterinarios
+            db: db_veterinarios
+          - service: ms-citas
+            db: db_citas
+          - service: ms-consultas
+            db: db_consultas
+          - service: ms-tratamientos
+            db: db_tratamientos
+          - service: ms-inventario
+            db: db_inventario
+          - service: ms-facturacion
+            db: db_facturacion
+          - service: ms-notificaciones
+            db: db_notif
+
+    # MySQL efímero solo para los servicios con base de datos: los tests
+    # @SpringBootTest (contextLoads) levantan el contexto completo y Flyway
+    # necesita conectarse. Con image vacía, GitHub no crea el contenedor.
+    # Cada servicio recibe su propia base y un usuario sin privilegios de root.
+    # Las credenciales son desechables y solo existen durante el job.
+    services:
+      mysql:
+        image: ${{ matrix.db && 'mysql:8.0' || '' }}
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+          MYSQL_DATABASE: ${{ matrix.db }}
+          MYSQL_USER: ci_user
+          MYSQL_PASSWORD: ci_ephemeral_pw
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    defaults:
+      run:
+        working-directory: ${{ matrix.service }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: ${{ matrix.service }}/pom.xml
+
+      - name: Variables de entorno para servicios con base de datos
+        if: matrix.db
+        run: |
+          {
+            echo "SPRING_DATASOURCE_URL=jdbc:mysql://127.0.0.1:3306/${{ matrix.db }}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+            echo "SPRING_DATASOURCE_USERNAME=ci_user"
+            echo "SPRING_DATASOURCE_PASSWORD=ci_ephemeral_pw"
+          } >> "$GITHUB_ENV"
+
+      - name: Desactivar cliente Eureka en tests
+        # El servidor Eureka necesita su cliente interno, así que se excluye.
+        if: matrix.service != 'eureka-server'
+        run: echo "EUREKA_CLIENT_ENABLED=false" >> "$GITHUB_ENV"
+
+      - name: Build y tests (mvn verify)
+        run: ./mvnw -B -ntp verify
+
+      - name: Publicar reportes de tests y cobertura
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports-${{ matrix.service }}
+          path: |
+            ${{ matrix.service }}/target/surefire-reports/
+            ${{ matrix.service }}/target/site/jacoco/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  docker-build:
+    name: Imagen Docker · ${{ matrix.service }}
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - eureka-server
+          - api-gateway
+          - ms-auth
+          - ms-usuarios
+          - ms-mascotas
+          - ms-veterinarios
+          - ms-citas
+          - ms-consultas
+          - ms-tratamientos
+          - ms-inventario
+          - ms-facturacion
+          - ms-notificaciones
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Construir imagen (sin publicar)
+        run: docker build -t "vetclinic/${{ matrix.service }}:${{ github.sha }}" "${{ matrix.service }}"
+
+  # Un solo check para usarlo como "required" en la protección de la rama main.
+  ci-ok:
+    name: CI OK
+    if: always()
+    needs: [build-test, docker-build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar resultado de los jobs
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
