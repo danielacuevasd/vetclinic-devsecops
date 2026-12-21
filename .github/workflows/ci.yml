@@ -218,6 +218,20 @@ jobs:
           trivy convert --format sarif --output "reports/trivy-image-${SERVICE}.sarif" \
             "reports/trivy-image-${SERVICE}.json"
 
+      - name: Resumen
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          r="reports/trivy-image-${SERVICE}.json"
+          {
+            echo "### Trivy imagen ${SERVICE}"
+            echo "| Origen | CRITICAL | HIGH | MEDIUM | LOW | Total |"; echo "|---|---|---|---|---|---|"
+            jq -r '.Results[]? | (.Vulnerabilities // []) as $a | select(($a|length) > 0)
+              | "| \(.Type) | \([$a[]|select(.Severity=="CRITICAL")]|length) | \([$a[]|select(.Severity=="HIGH")]|length) | \([$a[]|select(.Severity=="MEDIUM")]|length) | \([$a[]|select(.Severity=="LOW")]|length) | \($a|length) |"' "$r"
+            echo
+            echo "CVE únicos: $(jq '[.Results[]?.Vulnerabilities[]?.VulnerabilityID] | unique | length' "$r")"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Publicar en Code scanning
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
