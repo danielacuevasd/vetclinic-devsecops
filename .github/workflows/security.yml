@@ -1,0 +1,213 @@
+# Escaneos de seguridad: secretos (gitleaks), dependencias, configuración e
+# imágenes (Trivy) y análisis estático del código (CodeQL).
+#
+# MODO INFORME (Paso 2 · línea base): los escaneos reportan, pero no hacen
+# fallar el pipeline. Los resultados se publican en la pestaña Security →
+# Code scanning y como artefactos. En el Paso 6, tras las correcciones, se
+# activará el bloqueo (exit code != 0) para severidades HIGH y CRITICAL.
+name: Security
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * 1" # lunes 06:17 UTC: detecta CVE nuevos sin cambios en el código
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: "8.30.1"
+  TRIVY_VERSION: "0.77.0"
+  # Espejo de respaldo por si ghcr.io limita las descargas de la base de datos.
+  TRIVY_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-db,public.ecr.aws/aquasecurity/trivy-db
+  TRIVY_JAVA_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-java-db,public.ecr.aws/aquasecurity/trivy-java-db
+
+jobs:
+  gitleaks:
+    name: Secretos · gitleaks (historial completo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout (historial completo)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Instalar gitleaks (verificando checksum)
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfLO "$base/$file"
+          curl -sSfLO "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " ${file}\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum -c -
+          tar xzf "$file" gitleaks
+          ./gitleaks version
+
+      - name: Escanear historial
+        run: |
+          mkdir -p reports
+          ./gitleaks git . --redact --exit-code 0 \
+            --report-format sarif --report-path reports/gitleaks.sarif
+          ./gitleaks git . --redact --exit-code 0 \
+            --report-format json --report-path reports/gitleaks.json
+
+      - name: Publicar en Code scanning
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: reports/gitleaks.sarif
+          category: gitleaks
+
+      - name: Guardar reportes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-gitleaks
+          path: reports/
+          retention-days: 90
+
+  trivy-fs:
+    name: Dependencias y configuración · Trivy (repo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar Trivy (verificando checksum)
+        run: &install-trivy |
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          file="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfLO "$base/$file"
+          curl -sSfLO "$base/trivy_${TRIVY_VERSION}_checksums.txt"
+          grep " ${file}\$" "trivy_${TRIVY_VERSION}_checksums.txt" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar xzf "$file" -C "$HOME/.local/bin" trivy
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Escanear repositorio (vuln, misconfig, secret)
+        run: |
+          mkdir -p reports
+          trivy fs . --scanners vuln,misconfig,secret --exit-code 0 \
+            --format json --output reports/trivy-fs.json
+          trivy convert --format sarif --output reports/trivy-fs.sarif reports/trivy-fs.json
+          trivy convert --format table reports/trivy-fs.json | tee reports/trivy-fs.txt > /dev/null
+
+      - name: Publicar en Code scanning
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: reports/trivy-fs.sarif
+          category: trivy-fs
+
+      - name: Guardar reportes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-trivy-fs
+          path: reports/
+          retention-days: 90
+
+  trivy-image:
+    name: Imagen · Trivy · ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - eureka-server
+          - api-gateway
+          - ms-auth
+          - ms-usuarios
+          - ms-mascotas
+          - ms-veterinarios
+          - ms-citas
+          - ms-consultas
+          - ms-tratamientos
+          - ms-inventario
+          - ms-facturacion
+          - ms-notificaciones
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar Trivy (verificando checksum)
+        run: *install-trivy
+
+      - name: Construir imagen
+        run: docker build -t "vetclinic/${{ matrix.service }}:scan" "${{ matrix.service }}"
+
+      - name: Escanear imagen (SO + librerías del jar)
+        run: |
+          mkdir -p reports
+          trivy image "vetclinic/${{ matrix.service }}:scan" --scanners vuln --exit-code 0 \
+            --format json --output "reports/trivy-image-${{ matrix.service }}.json"
+          trivy convert --format sarif --output "reports/trivy-image-${{ matrix.service }}.sarif" \
+            "reports/trivy-image-${{ matrix.service }}.json"
+
+      - name: Publicar en Code scanning
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: reports/trivy-image-${{ matrix.service }}.sarif
+          category: trivy-image-${{ matrix.service }}
+
+      - name: Guardar reportes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-trivy-image-${{ matrix.service }}
+          path: reports/
+          retention-days: 90
+
+  codeql:
+    name: SAST · CodeQL (Java)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # build-mode none: analiza el código fuente sin compilar, lo que permite
+      # cubrir los 12 proyectos Maven independientes en un solo job.
+      - name: Inicializar CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: java-kotlin
+          build-mode: none
+          queries: security-extended
+
+      - name: Analizar
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: codeql-java
+          output: reports
+
+      - name: Guardar reportes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-codeql
+          path: reports/
+          retention-days: 90
